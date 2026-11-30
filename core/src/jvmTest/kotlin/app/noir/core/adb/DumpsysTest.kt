@@ -183,6 +183,19 @@ class DumpsysTest {
     }
 
     @Test
+    fun `parses codePath for the package path fallback`() {
+        val meta = Dumpsys.parse(
+            dump(
+                "  Package [com.example.path] (aaa):",
+                "    appId=10200",
+                "    codePath=/data/app/~~abc==/com.example.path/base.apk",
+                "    flags=[ HAS_CODE ]"
+            )
+        ).getValue("com.example.path")
+        assertEquals("/data/app/~~abc==/com.example.path/base.apk", meta.codePath)
+    }
+
+    @Test
     fun `parses CRLF output from adb shell`() {
         val text = listOf(
             "Packages:",

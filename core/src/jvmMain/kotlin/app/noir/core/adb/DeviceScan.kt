@@ -45,11 +45,14 @@ object DeviceScan {
         }
         if (combined.isNotEmpty()) return combined
 
-        val names = adb.shell(serial, "pm list packages", timeoutSec = 120).output
-            .lineSequence()
-            .map { it.trim().removePrefix("package:").trim() }
-            .filter { SAFE_PACKAGE.matches(it) }
-            .distinct()
+        val names = LinkedHashSet<String>()
+        listOf("pm list packages", "cmd package list packages", "pm list packages --user 0").forEach { command ->
+            if (names.isNotEmpty()) return@forEach
+            names += adb.shell(serial, command, timeoutSec = 120).output
+                .lineSequence()
+                .map { it.trim().removePrefix("package:").trim() }
+                .filter { SAFE_PACKAGE.matches(it) }
+        }
         names.forEach { pkg ->
             val path = adb.shell(serial, "pm path $pkg", timeoutSec = 30).output
                 .lineSequence()

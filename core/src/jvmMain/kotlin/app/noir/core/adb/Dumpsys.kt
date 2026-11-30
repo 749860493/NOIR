@@ -10,7 +10,8 @@ data class PkgMeta(
     val appId: String,
     val installer: String?,
     val perms: Set<String>,
-    val sharedUser: String? = null
+    val sharedUser: String? = null,
+    val codePath: String? = null
 ) {
     val isSystem: Boolean get() = flags.contains("SYSTEM")
     val debuggable: Boolean get() = flags.contains("DEBUGGABLE")
@@ -98,6 +99,8 @@ object Dumpsys {
                 }
                 s.startsWith("sharedUser=") && c.sharedUser == null ->
                     c.sharedUser = SHARED_USER.find(s)?.groupValues?.get(1)
+                (s.startsWith("codePath=") || s.startsWith("path=")) && c.codePath == null ->
+                    c.codePath = s.substringAfter('=').trim().takeIf { it.isNotEmpty() }
                 else -> GRANTED.find(s)?.let { c.perms.add(it.groupValues[1]) }
             }
         }
@@ -114,7 +117,9 @@ object Dumpsys {
             }
         }
 
-        return acc.mapValues { PkgMeta(it.value.flags, it.value.appId, it.value.installer, it.value.perms, it.value.sharedUser) }
+        return acc.mapValues {
+            PkgMeta(it.value.flags, it.value.appId, it.value.installer, it.value.perms, it.value.sharedUser, it.value.codePath)
+        }
     }
 
     private class Mutable {
@@ -122,6 +127,7 @@ object Dumpsys {
         var appId: String = ""
         var installer: String? = null
         var sharedUser: String? = null
+        var codePath: String? = null
         val perms: MutableSet<String> = HashSet()
     }
 }

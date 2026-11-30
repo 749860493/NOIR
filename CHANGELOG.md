@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.4.7] — 2026-11-30
+
+**Honor / Android 14 path fallback from dumpsys.**
+
+### Fixed
+
+- **dumpsys package paths** — when `pm list packages` and `pm path` are both
+  blocked or return no paths, NOIR now reads `codePath`/`path` from the
+  `dumpsys package` blocks it already received. It also tries
+  `cmd package list packages` and `pm list packages --user 0` before giving up.
+  This fixes `packages: 0` on Honor/Android 14 devices where `dumpsys` parsed
+  hundreds of packages but `pm` returned nothing.
+
 ## [0.4.6] — 2026-11-29
 
 **Honor / Android 14 package path compatibility.**

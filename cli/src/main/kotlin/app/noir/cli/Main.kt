@@ -1125,7 +1125,7 @@ private fun performScan(args: Args, limitOverride: Int? = null): ScanResult {
     say("[*] host: ${Platform.describe()}")
     say("[*] device: ${device.serial} (${device.model})")
 
-    val paths = DeviceScan.packagePaths(adb, device.serial)
+    var paths = DeviceScan.packagePaths(adb, device.serial)
     say("[*] packages: ${paths.size}")
 
     if (!QUIET) print("[*] reading dumpsys package ... ")
@@ -1134,6 +1134,16 @@ private fun performScan(args: Args, limitOverride: Int? = null): ScanResult {
 
     val meta = Dumpsys.parse(dump.output)
     say("[*] parsed: ${meta.size}")
+    // Some OEMs block or mangle `pm list packages`; dumpsys still carries a
+    // codePath for each package, so use it as the last path source.
+    val pathsFromDumpsys = meta.mapNotNull { (pkg, m) -> m.codePath?.let { pkg to it } }.toMap()
+    if (pathsFromDumpsys.isNotEmpty()) {
+        val missing = pathsFromDumpsys.filterKeys { it !in paths }
+        if (missing.isNotEmpty()) {
+            paths = paths + missing
+            say("[*] packages: ${paths.size} (${missing.size} path(s) from dumpsys)")
+        }
+    }
     if (paths.isEmpty() && meta.isNotEmpty()) {
         throw NoirException(
             t(
